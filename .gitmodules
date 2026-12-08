@@ -1,3 +1,6 @@
 [submodule "src/MPPI-Generic"]
 	path = src/MPPI-Generic
 	url = https://github.com/ACDSLab/MPPI-Generic.git
+[submodule "src/mppi/MPPI-Generic"]
+	path = src/mppi/MPPI-Generic
+	url = https://github.com/ACDSLab/MPPI-Generic.git
