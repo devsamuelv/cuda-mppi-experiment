@@ -71,14 +71,20 @@ ENTRYPOINT ["/bin/bash"]
 
 FROM base AS dev
 
+ENV NVIDIA_VISIBLE_DEVICES=all
+ENV NVIDIA_DRIVER_CAPABILITIES=compute,utility
+
 ENV ROS_DISTRO=$ROS_DISTRO
 ENV DEBIAN_FRONTEND=noninteractive
 
 # hadolint ignore=DL3008
-RUN apt-get update && apt-get -y --no-install-recommends install clangd clang git make && \
+RUN apt-get update && apt-get -y --no-install-recommends install clangd clang nvidia-cuda-toolkit libeigen3-dev git make && \
   rm -rf /var/lib/apt/lists/*
 
 RUN echo "source /opt/ros/jazzy/setup.bash" >> /etc/bash.bashrc
+
+
+RUN echo 'alias build="bash /workspaces/cuda-mppi-experiment/devscripts/build.sh"' >> /etc/bash.bashrc
 
 RUN apt-get update && \
   apt-get install -y --no-install-recommends xdg-utils && \

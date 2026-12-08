@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.8)
 project(mppi)
 
+set(CMAKE_MODULE_PATH "${CMAKE_MODULE_PATH}" "${CMAKE_CURRENT_SOURCE_DIR}/submodules/MPPI-Generic")
+
 if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
   add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
@@ -10,7 +12,12 @@ find_package(ackermann_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(rclcpp REQUIRED)
 
-add_executable(mppi_node src/mppi.cpp)
+include(MPPIGenericToolsConfig)
+add_subdirectory(${PROJECT_SOURCE_DIR}/submodules/MPPI-Generic)
+
+add_executable(mppi_node src/mppi.cu)
+target_link_libraries(mppi_node MPPI::MPPI)
+
 ament_target_dependencies(mppi_node
   ackermann_msgs
   nav_msgs
