@@ -1,0 +1,145 @@
+#include <chrono>
+#include <cmath>
+#include <memory>
+#include <stdexcept>
+#include <string>
+
+#include "ackermann_msgs/msg/ackermann_drive_stamped.hpp"
+#include "nav_msgs/msg/odometry.hpp"
+#include "rclcpp/rclcpp.hpp"
+
+namespace mppi
+{
+
+struct State
+{
+  double x{};
+  double y{};
+  double yaw{};
+  double speed{};
+};
+
+struct Control
+{
+  double speed{};
+  double steering_angle{};
+};
+
+struct Config
+{
+  std::string odom_topic;
+  std::string command_topic;
+  int horizon_steps{};
+  int num_samples{};
+  double time_step_sec{};
+  double temperature{};
+  double control_rate_hz{};
+};
+
+class MppiNode final : public rclcpp::Node
+{
+public:
+  MppiNode()
+  : Node("mppi_node")
+  {
+    config_.odom_topic = declare_parameter<std::string>("odom_topic", "odom");
+    config_.command_topic = declare_parameter<std::string>("command_topic", "ackermann_cmd");
+    config_.horizon_steps = declare_parameter<int>("horizon_steps", 30);
+    config_.num_samples = declare_parameter<int>("num_samples", 1000);
+    config_.time_step_sec = declare_parameter<double>("time_step_sec", 0.05);
+    config_.temperature = declare_parameter<double>("temperature", 1.0);
+    config_.control_rate_hz = declare_parameter<double>("control_rate_hz", 20.0);
+    validate_config();
+
+    command_publisher_ =
+      create_publisher<ackermann_msgs::msg::AckermannDriveStamped>(config_.command_topic, 10);
+    odom_subscription_ = create_subscription<nav_msgs::msg::Odometry>(
+      config_.odom_topic,
+      10,
+      [this](nav_msgs::msg::Odometry::ConstSharedPtr message) {
+        state_ = state_from_odometry(*message);
+        has_state_ = true;
+      });
+
+    const auto timer_period = std::chrono::duration<double>(1.0 / config_.control_rate_hz);
+    control_timer_ = create_wall_timer(
+      std::chrono::duration_cast<std::chrono::nanoseconds>(timer_period),
+      [this]() { publish_control(); });
+
+    RCLCPP_INFO(
+      get_logger(),
+      "MPPI scaffold ready: odom='%s', command='%s', horizon=%d, samples=%d",
+      config_.odom_topic.c_str(),
+      config_.command_topic.c_str(),
+      config_.horizon_steps,
+      config_.num_samples);
+  }
+
+private:
+  static State state_from_odometry(const nav_msgs::msg::Odometry & odometry)
+  {
+    const auto & position = odometry.pose.pose.position;
+    const auto & orientation = odometry.pose.pose.orientation;
+
+    State state;
+    state.x = position.x;
+    state.y = position.y;
+    state.yaw = std::atan2(
+      2.0 * (orientation.w * orientation.z + orientation.x * orientation.y),
+      1.0 - 2.0 * (orientation.y * orientation.y + orientation.z * orientation.z));
+    state.speed = odometry.twist.twist.linear.x;
+    return state;
+  }
+
+  void validate_config() const
+  {
+    if (config_.odom_topic.empty() || config_.command_topic.empty()) {
+      throw std::invalid_argument("odom_topic and command_topic must not be empty");
+    }
+    if (config_.horizon_steps <= 0 || config_.num_samples <= 0) {
+      throw std::invalid_argument("horizon_steps and num_samples must be positive");
+    }
+    if (!std::isfinite(config_.time_step_sec) || config_.time_step_sec <= 0.0 ||
+      !std::isfinite(config_.temperature) || config_.temperature <= 0.0 ||
+      !std::isfinite(config_.control_rate_hz) || config_.control_rate_hz <= 0.0)
+    {
+      throw std::invalid_argument(
+              "time_step_sec, temperature, and control_rate_hz must be finite and positive");
+    }
+  }
+
+  Control compute_control(const State & state) const
+  {
+    (void)state;
+    // Replace this safe zero-command placeholder with the MPPI sampling and optimization loop.
+    return {};
+  }
+
+  void publish_control()
+  {
+    const Control control = has_state_ ? compute_control(state_) : Control{};
+
+    ackermann_msgs::msg::AckermannDriveStamped message;
+    message.header.stamp = now();
+    message.drive.speed = control.speed;
+    message.drive.steering_angle = control.steering_angle;
+    command_publisher_->publish(message);
+  }
+
+  Config config_;
+  State state_;
+  bool has_state_{false};
+  rclcpp::Publisher<ackermann_msgs::msg::AckermannDriveStamped>::SharedPtr command_publisher_;
+  rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr odom_subscription_;
+  rclcpp::TimerBase::SharedPtr control_timer_;
+};
+
+}  // namespace mppi
+
+int main(int argc, char ** argv)
+{
+  rclcpp::init(argc, argv);
+  rclcpp::spin(std::make_shared<mppi::MppiNode>());
+  rclcpp::shutdown();
+  return 0;
+}
