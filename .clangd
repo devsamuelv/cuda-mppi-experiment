@@ -1,30 +1,23 @@
-# Nsight VS Code Edition clangd starter config for CUDA C++ projects.
+# clangd config for CUDA C++ (nvcc build, clang front-end for IDE analysis).
 #
-# Nsight generates this file once. After it is written to the project root as
-# .clangd, the project owns it; edit or replace it to match the build. Nsight
-# does not automatically overwrite it.
+# The build is `colcon build` (devscripts/build.sh); colcon writes the database
+# to build/mppi. nvcc and clangd must use the same toolkit: CMake pins
+# /usr/local/cuda-12.8 (see src/mppi/CMakeLists.txt).
 
 CompileFlags:
   Compiler: clang++
 
-  # Directory that contains compile_commands.json, or None when Nsight falls
-  # back to generic CUDA flags.
-  CompilationDatabase: build
+  CompilationDatabase: build/mppi
 
   Add:
-    # CUDA Toolkit selected for this workspace. These paths are explicit because
-    # clangd does not reliably recover CUDA include paths from nvcc entries in
-    # compile_commands.json. They stay global so host .cpp files can include CUDA
-    # runtime headers without being forced into CUDA language mode.
+    # Must match the nvcc selected in CMakeLists.txt. clangd does not reliably
+    # recover this from nvcc entries in compile_commands.json.
     - --cuda-path=/usr/local/cuda-12.8
-    - -I/usr/include
 
-    # Match the user's project target where possible. clangd expects sm_XX[a];
-    # Nsight normalizes accepted compute_XX[a] aliases before writing this.
+    # Matches CMAKE_CUDA_ARCHITECTURES (Jetson Orin). clangd expects sm_XX[a].
     - --cuda-gpu-arch=sm_87
 
-    # CUDA 13.x is newer than clangd 22's reported CUDA support window. These
-    # keep that version skew from becoming a top-level diagnostic.
+    # clang may be newer/older than the CUDA version's supported window.
     - -Wno-unknown-cuda-version
     - -Wno-pragma-system-header-outside-header
 
@@ -70,13 +63,16 @@ CompileFlags:
 ---
 
 # Force CUDA language mode only for CUDA source files, so host .cpp/.h files in
-# the project are still parsed as ordinary C++. Projects that intentionally use
-# CUDA syntax in other file extensions should extend this PathMatch rule.
+# the project are still parsed as ordinary C++.
+# `-xcuda` must be a flag: a bare `cuda` is a positional input file, which made
+# clangd parse with `-main-file-name cuda`. `--cuda-host-only` makes clangd
+# analyse the host side (the default is the nvptx device side).
 If:
   PathMatch: '.*\.(cu|cuh)$'
 CompileFlags:
   Add:
-    - cuda
+    - -xcuda
+    - --cuda-host-only
 Diagnostics:
   Suppress:
     # Known clang CUDA-front-end false positives.
@@ -86,3 +82,4 @@ Diagnostics:
     - "deduction_guide_target_attr"
     - "shared_var_init"
     - "function_template_spec_no_match"
+    - "pp_expected_value_in_expr"

@@ -98,6 +98,8 @@ RUN apt-get update && apt-get install -y wget gnupg lsb-release software-propert
   && update-alternatives --install /usr/bin/clang-format clang-format /usr/bin/clang-format-${LLVM_VER} 100 \
   && rm -rf /var/lib/apt/lists/*
 
+RUN apt-get -y install ros-$ROS_DISTRO-ackermann-msgs
+
 RUN echo "source /opt/ros/jazzy/setup.bash" >> /etc/bash.bashrc
 
 RUN echo 'alias build="bash /workspaces/cuda-mppi-experiment/devscripts/build.sh"' >> /etc/bash.bashrc

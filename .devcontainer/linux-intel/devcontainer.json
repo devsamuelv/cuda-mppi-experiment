@@ -31,6 +31,11 @@
       "version": "latest",
       "installDockerBuildx": true,
       "dockerDashComposeVersion": "latest"
+    },
+    "ghcr.io/devcontainers/features/nvidia-cuda:3.0.0": {
+      "cudaVersion": "12.8",
+      "installToolkit": true,
+      "installCudnn": true
     }
   },
   // Use 'postCreateCommand' to run commands after the container is created.
