@@ -1,6 +1,6 @@
+#include "mppi/instantiations/cartpole_mppi/cartpole_mppi.cuh"
 #include <chrono>
 #include <iostream>
-#include <mppi/instantiations/cartpole_mppi/cartpole_mppi.cuh>
 
 using SAMPLER_T = mppi::sampling_distributions::GaussianDistribution<
     CartpoleDynamics::DYN_PARAMS_T>;

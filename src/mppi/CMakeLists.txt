@@ -1,7 +1,18 @@
 cmake_minimum_required(VERSION 3.8)
-project(mppi)
+project(mppi LANGUAGES CXX CUDA)
 
-set(CMAKE_MODULE_PATH "${CMAKE_MODULE_PATH}" "${CMAKE_CURRENT_SOURCE_DIR}/MPPI-Generic")
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+set(CMAKE_CUDA_USE_RESPONSE_FILE_FOR_INCLUDES OFF)
+set(CMAKE_CUDA_USE_RESPONSE_FILE_FOR_LIBRARIES OFF)
+set(CMAKE_CUDA_USE_RESPONSE_FILE_FOR_OBJECTS OFF)
+
+# Lacking support for 50 series gpus (120) since the docker container isn't install the proper version of cuda with nvcc
+# Only add the archecture number into the field not the full prefixed code like sm_87 since that will cause issues during compliation
+set(MPPI_CUDA_ARCH_LIST 87)
+set(CMAKE_MODULE_PATH "${CMAKE_MODULE_PATH}" "${CMAKE_CURRENT_SOURCE_DIR}/MPPI-Generic/cmake")
+
+enable_language(CUDA)
 
 if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
   add_compile_options(-Wall -Wextra -Wpedantic)
@@ -12,11 +23,13 @@ find_package(ackermann_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(rclcpp REQUIRED)
 
-include(MPPIGenericToolsConfig)
 add_subdirectory(${PROJECT_SOURCE_DIR}/MPPI-Generic)
+include(MPPIGenericToolsConfig)
 
 add_executable(mppi_node src/mppi.cu)
 target_link_libraries(mppi_node MPPI::MPPI)
+
+set_target_properties(mppi_node PROPERTIES CUDA_SEPARABLE_COMPILATION ON)
 
 ament_target_dependencies(mppi_node
   ackermann_msgs

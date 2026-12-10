@@ -3,6 +3,7 @@
 {
   "name": "ROS Environment WSL-NVIDIA",
   "build": {
+    "cacheFrom": "ghcr.io/devsamuelv/cuda-mppi:latest",
     "dockerfile": "../Dockerfile"
   },
   // 1. Mount the Wayland Socket and GPU rendering devices consistency=cached
@@ -35,11 +36,26 @@
   "forwardPorts": [
     8765
   ],
+  "features": {
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1.10.3": {
+      "version": "latest",
+      "installDockerBuildx": true,
+      "dockerDashComposeVersion": "latest"
+    },
+    "ghcr.io/devcontainers/features/nvidia-cuda:3.0.0": {
+      "cudaVersion": "12.8",
+      "installToolkit": true,
+      "installCudnn": true
+    }
+  },
   // Use 'postCreateCommand' to run commands after the container is created.
   "postCreateCommand": "chmod +x ./devscripts/download_ros_pkgs.sh && ./devscripts/download_ros_pkgs.sh",
   // Configure tool-specific properties.
   "customizations": {
     "vscode": {
+      "settings": {
+        "clangd.path": "/usr/bin/clangd-21"
+      },
       "extensions": [
         "ms-vscode.cmake-tools",
         "Ranch-Hand-Robotics.rde-ros-2",
@@ -49,7 +65,8 @@
         "ms-python.debugpy",
         "ms-python.vscode-python-envs",
         "ms-vscode.cpptools",
-        "ms-vscode.cpp-devtools"
+        "ms-vscode.cpp-devtools",
+        "nvidia.nsight-vscode-edition"
       ]
     }
   }

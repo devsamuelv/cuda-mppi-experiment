@@ -3,6 +3,7 @@
 {
   "name": "ROS Environment INTEL",
   "build": {
+    "cacheFrom": "ghcr.io/devsamuelv/cuda-mppi:latest",
     "dockerfile": "../Dockerfile"
   },
   // 1. Mount the Wayland Socket and GPU rendering devices consistency=cached
@@ -25,6 +26,13 @@
   "forwardPorts": [
     8765
   ],
+  "features": {
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1.10.3": {
+      "version": "latest",
+      "installDockerBuildx": true,
+      "dockerDashComposeVersion": "latest"
+    }
+  },
   // Use 'postCreateCommand' to run commands after the container is created.
   "postCreateCommand": "chmod +x ./devscripts/download_ros_pkgs.sh && ./devscripts/download_ros_pkgs.sh",
   // Configure tool-specific properties.

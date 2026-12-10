@@ -71,6 +71,10 @@ ENTRYPOINT ["/bin/bash"]
 
 FROM base AS dev
 
+ARG LLVM_VER=21
+
+LABEL org.opencontainers.image.source=https://github.com/devsamuelv/cuda-mppi-experiment
+
 ENV NVIDIA_VISIBLE_DEVICES=all
 ENV NVIDIA_DRIVER_CAPABILITIES=compute,utility
 
@@ -78,11 +82,23 @@ ENV ROS_DISTRO=$ROS_DISTRO
 ENV DEBIAN_FRONTEND=noninteractive
 
 # hadolint ignore=DL3008
-RUN apt-get update && apt-get -y --no-install-recommends install clangd clang nvidia-cuda-toolkit libeigen3-dev git make && \
+RUN apt-get update && apt-get -y --no-install-recommends install nvidia-cuda-toolkit libeigen3-dev git make && \
   rm -rf /var/lib/apt/lists/*
 
-RUN echo "source /opt/ros/jazzy/setup.bash" >> /etc/bash.bashrc
+RUN apt-get update && apt-get install -y wget gnupg lsb-release software-properties-common \
+  && wget -qO- https://apt.llvm.org/llvm-snapshot.gpg.key | tee /etc/apt/trusted.gpg.d/apt.llvm.org.asc \
+  && echo "deb http://apt.llvm.org/noble/ llvm-toolchain-noble-${LLVM_VER} main" > /etc/apt/sources.list.d/llvm.list \
+  && apt-get update && apt-get install -y \
+  clang-${LLVM_VER} clangd-${LLVM_VER} clang-tidy-${LLVM_VER} clang-format-${LLVM_VER} \
+  lld-${LLVM_VER} llvm-${LLVM_VER} \
+  && update-alternatives --install /usr/bin/clang      clang      /usr/bin/clang-${LLVM_VER} 100 \
+  && update-alternatives --install /usr/bin/clang++    clang++    /usr/bin/clang++-${LLVM_VER} 100 \
+  && update-alternatives --install /usr/bin/clangd     clangd     /usr/bin/clangd-${LLVM_VER} 100 \
+  && update-alternatives --install /usr/bin/clang-tidy clang-tidy /usr/bin/clang-tidy-${LLVM_VER} 100 \
+  && update-alternatives --install /usr/bin/clang-format clang-format /usr/bin/clang-format-${LLVM_VER} 100 \
+  && rm -rf /var/lib/apt/lists/*
 
+RUN echo "source /opt/ros/jazzy/setup.bash" >> /etc/bash.bashrc
 
 RUN echo 'alias build="bash /workspaces/cuda-mppi-experiment/devscripts/build.sh"' >> /etc/bash.bashrc
 
