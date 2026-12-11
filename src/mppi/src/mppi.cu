@@ -1,57 +1,57 @@
-#include "mppi_gpu.hpp"
-#include <cmath>
+#include "mppi/cost_functions/quadratic_cost/quadratic_cost.cuh"
+#include "mppi/dynamics/racer_suspension/racer_suspension.cuh"
 #include "mppi/instantiations/cartpole_mppi/cartpole_mppi.cuh"
+#include "mppi.hpp"
+#include <cuda_runtime_api.h>
+#include <driver_types.h>
+#include <mppi/utils/gpu_err_chk.cuh>
+#include <mppi/utils/texture_helpers/two_d_texture_helper.cuh>
 
 namespace {
-using SAMPLER_T = mppi::sampling_distributions::GaussianDistribution<
-    CartpoleDynamics::DYN_PARAMS_T>;
+using SAMPLER_T =
+    mppi::sampling_distributions::GaussianDistribution<RacerSuspension::DYN_PARAMS_T>;
 constexpr int kNumTimesteps = 100;
-using FEEDBACK_T = DDPFeedback<CartpoleDynamics, kNumTimesteps>;
+using FEEDBACK_T = DDPFeedback<RacerSuspension, kNumTimesteps>;
 using CONTROLLER_T =
-    VanillaMPPIController<CartpoleDynamics, CartpoleQuadraticCost, FEEDBACK_T,
-                          kNumTimesteps, 2048>;
+    VanillaMPPIController<RacerSuspension, QuadraticCost<RacerSuspension>,
+                          FEEDBACK_T, kNumTimesteps, 2048>;
 } // namespace
 
-struct MppiGpu::Impl {
+struct Mppi::Impl {
   Impl() {
-    model = new CartpoleDynamics(1.0, 1.0, 1.0);
-    cost = new CartpoleQuadraticCost;
+    cudaStream_t stream;
+    HANDLE_ERROR(cudaStreamCreate(&stream));
 
-    model->control_rngs_->x = -5;
-    model->control_rngs_->y = 5;
+    RacerSuspensionParams suspension_parms;
+    suspension_parms.wheel_radius = 0.058;
+    suspension_parms.mass = 4;
+    suspension_parms.wheel_base = 0.33;
 
-    CartpoleQuadraticCostParams new_params;
-    new_params.cart_position_coeff = 50;
-    new_params.pole_angle_coeff = 200;
-    new_params.cart_velocity_coeff = 10;
-    new_params.pole_angular_velocity_coeff = 1;
-    new_params.control_cost_coeff[0] = 0;
-    new_params.terminal_cost_coeff = 0;
-    new_params.desired_terminal_state[0] = 20;
-    new_params.desired_terminal_state[1] = 0;
-    new_params.desired_terminal_state[2] = M_PI;
-    new_params.desired_terminal_state[3] = 0;
-    cost->setParams(new_params);
+    dynamics = new RacerSuspension(suspension_parms, stream);
+    auto ranges = dynamics->getControlRanges();
+    ranges[0] = make_float2(-1, 1); // throttle/brake
+    ranges[1] = make_float2(-1, 1); // steering
+    dynamics->setControlRanges(ranges);
+    dynamics->GPUSetup();
 
     auto sampler_params = SAMPLER_T::SAMPLING_PARAMS_T();
-    for (int i = 0; i < CartpoleDynamics::CONTROL_DIM; i++) {
+    for (int i = 0; i < RacerSuspension::CONTROL_DIM; i++) {
       sampler_params.std_dev[i] = 5.0;
     }
     sampler = new SAMPLER_T(sampler_params);
-    fb_controller = new FEEDBACK_T(model, dt);
-    controller = new CONTROLLER_T(model, cost, fb_controller, sampler, dt,
+    fb_controller = new FEEDBACK_T(dynamics, dt);
+    controller = new CONTROLLER_T(dynamics, cost, fb_controller, sampler, dt,
                                   max_iter, lambda, alpha);
 
-    auto controller_params = controller->getParams();
-    controller_params.dynamics_rollout_dim_ = dim3(64, 4, 1);
-    controller_params.cost_rollout_dim_ = dim3(64, 4, 1);
-    controller->setParams(controller_params);
+    // auto controller_params = controller->getParams();
+    // controller_params.dynamics_rollout_dim_ = dim3(64, 4, 1);
+    // controller_params.cost_rollout_dim_ = dim3(64, 4, 1);
+    // controller->setParams(controller_params);
   }
 
   ~Impl() {
     delete controller;
     delete cost;
-    delete model;
     delete fb_controller;
     delete sampler;
   }
@@ -60,24 +60,24 @@ struct MppiGpu::Impl {
   Impl &operator=(const Impl &) = delete;
 
   float compute_control(const std::array<float, 4> &s) {
-    CartpoleDynamics::state_array state = model->getZeroState();
-    for (int i = 0; i < CartpoleDynamics::STATE_DIM; ++i) {
+    RacerSuspension::state_array state = dynamics->getZeroState();
+    for (int i = 0; i < RacerSuspension::STATE_DIM; ++i) {
       state(i) = s[i];
     }
 
     controller->computeControl(state, 1);
 
-    CartpoleDynamics::control_array control = controller->getControlSeq().block(
-        0, 0, CartpoleDynamics::CONTROL_DIM, 1);
-    model->enforceConstraints(state, control);
+    RacerSuspension::control_array control = controller->getControlSeq().block(
+        0, 0, RacerSuspension::CONTROL_DIM, 1);
+    dynamics->enforceConstraints(state, control);
 
     // Slide the controls down before the next optimisation.
     controller->slideControlSequence(1);
     return control(0);
   }
 
-  CartpoleDynamics *model = nullptr;
-  CartpoleQuadraticCost *cost = nullptr;
+  RacerSuspension *dynamics = nullptr;
+  QuadraticCost<RacerSuspension> *cost = nullptr;
   SAMPLER_T *sampler = nullptr;
   FEEDBACK_T *fb_controller = nullptr;
   CONTROLLER_T *controller = nullptr;
@@ -88,9 +88,9 @@ struct MppiGpu::Impl {
   float alpha = 0.0f;
 };
 
-MppiGpu::MppiGpu() : impl_(std::make_unique<Impl>()) {}
-MppiGpu::~MppiGpu() = default;
+Mppi::Mppi() : impl_(std::make_unique<Impl>()) {}
+Mppi::~Mppi() = default;
 
-float MppiGpu::compute_control(const std::array<float, 4> &state) {
+float Mppi::compute_control(const std::array<float, 4> &state) {
   return impl_->compute_control(state);
 }

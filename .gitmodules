@@ -1,3 +1,12 @@
 [submodule "src/mppi/MPPI-Generic"]
 	path = src/mppi/MPPI-Generic
 	url = https://github.com/ACDSLab/MPPI-Generic.git
+[submodule "src/f1tenth_system/vesc"]
+	path = src/f1tenth_system/vesc
+	url = https://github.com/f1tenth/vesc.git
+[submodule "src/f1tenth_system/ackermann_mux"]
+	path = src/f1tenth_system/ackermann_mux
+	url = https://github.com/f1tenth/ackermann_mux.git
+[submodule "src/f1tenth_system/teleop_tools"]
+	path = src/f1tenth_system/teleop_tools
+	url = https://github.com/f1tenth/teleop_tools.git

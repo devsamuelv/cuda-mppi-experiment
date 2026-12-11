@@ -4,14 +4,16 @@
 // appear here, so it can be included from .cpp files built by gcc.
 
 #include <array>
+#include <cstddef>
+#include <driver_types.h>
 #include <memory>
 
-class MppiGpu {
+class Mppi {
 public:
-  MppiGpu();
-  ~MppiGpu();
-  MppiGpu(const MppiGpu &) = delete;
-  MppiGpu &operator=(const MppiGpu &) = delete;
+  Mppi();
+  ~Mppi();
+  Mppi(const Mppi &) = delete;
+  Mppi &operator=(const Mppi &) = delete;
 
   // One MPPI iteration from `state` (cartpole: x, x_dot, theta, theta_dot).
   // Returns the first control (force) of the optimised sequence.
