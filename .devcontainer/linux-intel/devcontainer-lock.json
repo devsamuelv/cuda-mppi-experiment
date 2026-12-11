@@ -1,0 +1,14 @@
+{
+  "features": {
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1.10.3": {
+      "version": "1.10.3",
+      "resolved": "ghcr.io/devcontainers/features/docker-outside-of-docker@sha256:b499ed838d362615b0681c2eca96525b009ecdbc1f2679351930b10fd3894bcd",
+      "integrity": "sha256:b499ed838d362615b0681c2eca96525b009ecdbc1f2679351930b10fd3894bcd"
+    },
+    "ghcr.io/devcontainers/features/nvidia-cuda:3.0.0": {
+      "version": "3.0.0",
+      "resolved": "ghcr.io/devcontainers/features/nvidia-cuda@sha256:144e3c199d51688baea43ff20e5d931381a5990cb7b323bade9f4d6d67876ee3",
+      "integrity": "sha256:144e3c199d51688baea43ff20e5d931381a5990cb7b323bade9f4d6d67876ee3"
+    }
+  }
+}
