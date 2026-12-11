@@ -15,7 +15,7 @@ set(CUDAToolkit_ROOT "${MPPI_CUDA_TOOLKIT_ROOT}")
 
 # Jetson Orin (sm_87). Use the bare number, not sm_87.
 if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES)
-  set(CMAKE_CUDA_ARCHITECTURES 87)
+  set(CMAKE_CUDA_ARCHITECTURES 87 120)
 endif()
 
 project(mppi LANGUAGES CXX CUDA)

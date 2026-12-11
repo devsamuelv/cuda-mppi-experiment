@@ -69,16 +69,16 @@ EXPOSE 8765
 
 ENTRYPOINT ["/bin/bash"]
 
-FROM base AS dev
+FROM base AS dev-env
 
 ARG LLVM_VER=21
 
 LABEL org.opencontainers.image.source=https://github.com/devsamuelv/cuda-mppi-experiment
 
+ENV ROS_DISTRO=$ROS_DISTRO
 ENV NVIDIA_VISIBLE_DEVICES=all
 ENV NVIDIA_DRIVER_CAPABILITIES=compute,utility
 
-ENV ROS_DISTRO=$ROS_DISTRO
 ENV DEBIAN_FRONTEND=noninteractive
 
 # hadolint ignore=DL3008
@@ -99,11 +99,15 @@ RUN apt-get update && apt-get install -y wget gnupg lsb-release software-propert
   && rm -rf /var/lib/apt/lists/*
 
 RUN apt-get -y install ros-$ROS_DISTRO-ackermann-msgs
+RUN apt-get update && \
+  apt-get install -y --no-install-recommends xdg-utils && \
+  rm -rf /var/lib/apt/lists/*
+
+FROM dev-env AS dev
+
+ENV ROS_DISTRO=$ROS_DISTRO
 
 RUN echo "source /opt/ros/jazzy/setup.bash" >> /etc/bash.bashrc
 
 RUN echo 'alias build="bash /workspaces/cuda-mppi-experiment/devscripts/build.sh"' >> /etc/bash.bashrc
-
-RUN apt-get update && \
-  apt-get install -y --no-install-recommends xdg-utils && \
-  rm -rf /var/lib/apt/lists/*
+RUN echo 'alias reload_pkgs="bash /workspaces/cuda-mppi-experiment/devscripts/download_ros_pkgs.sh"' >> /etc/bash.bashrc
