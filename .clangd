@@ -1,13 +1,13 @@
 # clangd config for CUDA C++ (nvcc build, clang front-end for IDE analysis).
 #
 # The build is `colcon build` (devscripts/build.sh); colcon writes the database
-# to build/mppi. nvcc and clangd must use the same toolkit: CMake pins
+# to build/mppi (CMake Tools writes build/). nvcc and clangd must use the same toolkit: CMake pins
 # /usr/local/cuda-12.8 (see src/mppi/CMakeLists.txt).
 
 CompileFlags:
   Compiler: clang++
 
-  CompilationDatabase: build/mppi
+  CompilationDatabase: build
 
   Add:
     # Must match the nvcc selected in CMakeLists.txt. clangd does not reliably

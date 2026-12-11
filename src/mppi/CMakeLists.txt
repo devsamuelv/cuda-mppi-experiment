@@ -46,13 +46,14 @@ find_package(ament_cmake REQUIRED)
 find_package(ackermann_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(sensor_msgs REQUIRED)
 
 add_subdirectory(${PROJECT_SOURCE_DIR}/MPPI-Generic)
 include(MPPIGenericToolsConfig)
 
 add_library(mppi_gpu STATIC src/mppi.cu)
 target_link_libraries(mppi_gpu PUBLIC MPPI::MPPI)
-set_target_properties(mppi_gpu PROPERTIES CUDA_SEPARABLE_COMPILATION ON POSITION_INDEPENDENT_CODE ON)
+set_target_properties(mppi_gpu PROPERTIES CUDA_SEPARABLE_COMPILATION ON POSITION_INDEPENDENT_CODE ON CUDA_RESOLVE_DEVICE_SYMBOLS ON)
 
 # Treat MPPI-Generic/Eigen/cnpy headers as system so clang warnings
 # inside third-party headers are not reported by clangd.
@@ -60,7 +61,7 @@ get_target_property(_mppi_inc MPPI::MPPI INTERFACE_INCLUDE_DIRECTORIES)
 target_include_directories(mppi_gpu SYSTEM PRIVATE ${_mppi_inc})
 
 add_executable(mppi_thread_node src/mppi_thread.cpp)
-ament_target_dependencies(mppi_thread_node ackermann_msgs nav_msgs rclcpp)
+ament_target_dependencies(mppi_thread_node ackermann_msgs nav_msgs rclcpp sensor_msgs)
 
 target_link_libraries(mppi_thread_node mppi_gpu)
 

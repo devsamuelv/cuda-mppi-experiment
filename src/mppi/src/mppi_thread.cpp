@@ -4,9 +4,10 @@
 #include <stdexcept>
 #include <string>
 
-#include "ackermann_msgs/msg/ackermann_drive_stamped.hpp"
-#include "nav_msgs/msg/odometry.hpp"
 #include "rclcpp/rclcpp.hpp"
+#include "nav_msgs/msg/odometry.hpp"
+#include "sensor_msgs/msg/laser_scan.hpp"
+#include "ackermann_msgs/msg/ackermann_drive_stamped.hpp"
 
 namespace mppi
 {
@@ -130,6 +131,7 @@ private:
   State state_;
   bool has_state_{false};
   rclcpp::Publisher<ackermann_msgs::msg::AckermannDriveStamped>::SharedPtr command_publisher_;
+  rclcpp::Subscription<sensor_msgs::msg::LaserScan>::SharedPtr scan_sub_;
   rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr odom_subscription_;
   rclcpp::TimerBase::SharedPtr control_timer_;
 };
