@@ -12,14 +12,18 @@
     "source=/mnt/wslg,target=/mnt/wslg,type=bind",
     "source=/usr/lib/wsl,target=/usr/lib/wsl,type=bind"
   ],
+  "portsAttributes": {
+    "8765": {
+      "label": "Foxglove",
+      "onAutoForward": "notify"
+    }
+  },
   "hostRequirements": {
     // Expects nvidia gpu
     "gpu": true
   },
   // Features to add to the dev container. More info: https://containers.dev/features.
   // "features": {},
-  // Use 'forwardPorts' to make a list of ports inside the container available locally.
-  // "forwardPorts": [],
   "runArgs": [
     "--ipc=host",
     "--network=host",

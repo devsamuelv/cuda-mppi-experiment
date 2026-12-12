@@ -59,21 +59,25 @@ struct Mppi::Impl {
   Impl(const Impl &) = delete;
   Impl &operator=(const Impl &) = delete;
 
-  float compute_control(const std::array<float, 4> &s) {
-    RacerSuspension::state_array state = dynamics->getZeroState();
-    for (int i = 0; i < RacerSuspension::STATE_DIM; ++i) {
-      state(i) = s[i];
-    }
-
-    controller->computeControl(state, 1);
-
+  ControlFrame compute_control(const std::array<float, 14> &s) {
+    RacerSuspension::state_array curr_state = dynamics->getZeroState();
+    RacerSuspension::state_array next_state = dynamics->getZeroState();
+    RacerSuspension::state_array dot_state = dynamics->getZeroState();
     RacerSuspension::control_array control = controller->getControlSeq().block(
         0, 0, RacerSuspension::CONTROL_DIM, 1);
-    dynamics->enforceConstraints(state, control);
+    RacerSuspension::output_array y;
+
+    for (int i = 0; i < RacerSuspension::STATE_DIM; ++i) {
+      curr_state(i) = s[i];
+    }
+
+    dynamics->step(curr_state, next_state, dot_state, control, y, 0.0f, dt);
+    controller->computeControl(next_state, 1);
+    dynamics->enforceConstraints(next_state, control);
 
     // Slide the controls down before the next optimisation.
     controller->slideControlSequence(1);
-    return control(0);
+    return ControlFrame(control(0), control(1));
   }
 
   RacerSuspension *dynamics = nullptr;
@@ -91,6 +95,6 @@ struct Mppi::Impl {
 Mppi::Mppi() : impl_(std::make_unique<Impl>()) {}
 Mppi::~Mppi() = default;
 
-float Mppi::compute_control(const std::array<float, 4> &state) {
+Mppi::ControlFrame Mppi::compute_control(const std::array<float, 14> &state) {
   return impl_->compute_control(state);
 }

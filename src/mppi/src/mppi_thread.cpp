@@ -6,6 +6,7 @@
 #include <string>
 
 #include "ackermann_msgs/msg/ackermann_drive_stamped.hpp"
+#include "geometry_msgs/msg/pose.hpp"
 #include "mppi.hpp"
 #include "nav_msgs/msg/odometry.hpp"
 #include "rclcpp/rclcpp.hpp"
@@ -14,10 +15,13 @@
 namespace mppi {
 
 struct State {
-  double x{};
-  double y{};
-  double yaw{};
-  double speed{};
+  float YAW{};
+  float SPEED{};
+  float STEER_ANGLE{}; 
+  float X{}, Y{}, Z{};
+  float V_I_X{}, V_I_Y{}, V_I_Z{};
+  float ATTITUDE_QW{}, QX{}, QY{}, QZ{};
+  float OMEGA_B_X{}, OMEGA_B_Y{}, OMEGA_B_Z{};
 };
 
 struct Control {
@@ -81,13 +85,19 @@ private:
     const auto &orientation = odometry.pose.pose.orientation;
 
     State state;
-    state.x = position.x;
-    state.y = position.y;
-    state.yaw = std::atan2(
+    state.X = position.x;
+    state.Y = position.y;
+    state.YAW = std::atan2(
         2.0 * (orientation.w * orientation.z + orientation.x * orientation.y),
         1.0 - 2.0 * (orientation.y * orientation.y +
                      orientation.z * orientation.z));
-    state.speed = odometry.twist.twist.linear.x;
+
+    state.ATTITUDE_QW = orientation.w;
+    state.QX = orientation.x;
+    state.QY = orientation.y;
+    state.QZ = orientation.z;
+
+    state.SPEED = odometry.twist.twist.linear.x;
     return state;
   }
 
@@ -111,16 +121,22 @@ private:
   }
 
   Control compute_control(const State &state) const {
-    // Filled with zero for now
-    std::array<float, 4> array = {0,0,0,0};
+    /**
+     * x, y, z, quat [w, x, y, z], vx_I, vy_I, vz_I, omega_x, omega_y, omega_z,
+     * shaft angle, shaft angle velocity
+     */
+    std::array<float, 14> array = {
+        state.X,         state.Y,          state.Z,         state.ATTITUDE_QW,
+        state.QX,        state.QY,         state.QZ,        state.V_I_X,
+        state.V_I_Y,     state.V_I_Z,      state.OMEGA_B_X, state.OMEGA_B_Y,
+        state.OMEGA_B_Z, state.STEER_ANGLE};
 
-    mppi->compute_control(array);
+    Mppi::ControlFrame control_frame = mppi->compute_control(array);
 
-    return {};
+    return {.speed = control_frame.steer_cmd, .steering_angle=control_frame.steer_cmd};
   }
 
-  void
-  publish_control(const sensor_msgs::msg::LaserScan::ConstSharedPtr scan_msg) {
+  void publish_control(const sensor_msgs::msg::LaserScan::ConstSharedPtr scan_msg) {
     const Control control = has_state_ ? compute_control(state_) : Control{};
 
     ackermann_msgs::msg::AckermannDriveStamped message;
