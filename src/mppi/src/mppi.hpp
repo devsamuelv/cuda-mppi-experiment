@@ -14,12 +14,16 @@ public:
   Mppi(const Mppi &) = delete;
   Mppi &operator=(const Mppi &) = delete;
 
+  // Steering limit of the F1TENTH sim car. ControlFrame::steer_cmd is
+  // normalised to [-1, 1]; multiply by this to get radians.
+  static constexpr float kMaxSteerRad = 0.4189f;
+
   struct ControlFrame {
     float throttle;
     float steer_cmd;
 
     ControlFrame(float throttle, float steer) {
-      this->steer_cmd = throttle;
+      this->throttle = throttle;
       this->steer_cmd = steer;
     }
   };
@@ -27,7 +31,8 @@ public:
   // One MPPI iteration from `state` (x, y, z, quat [w, x, y, z], vx_I, vy_I,
   // vz_I, omega_x, omega_y, omega_z, shaft angle, shaft angle velocity). 
   // Returns the first control (force) of the optimised sequence.
-  ControlFrame compute_control(const std::array<float, 14> &state);
+  ControlFrame compute_control(const std::array<float, 14> &state,
+                               float latency);
 
 private:
   struct Impl;

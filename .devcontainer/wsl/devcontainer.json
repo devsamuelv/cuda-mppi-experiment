@@ -32,7 +32,8 @@
     "all"
   ],
   "containerEnv": {
-    "DISPLAY": "${localEnv:DISPLAY}"
+    "DISPLAY": "${localEnv:DISPLAY}",
+    "LD_LIBRARY_PATH": "/usr/lib/wsl/lib"
   },
   "remoteEnv": {
     "DISPLAY": "${localEnv:DISPLAY}"

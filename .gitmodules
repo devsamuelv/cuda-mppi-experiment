@@ -4,9 +4,11 @@
 [submodule "src/teleop_tools"]
 	path = src/teleop_tools
 	url = https://github.com/f1tenth/teleop_tools.git
+	branch = humble-devel
 [submodule "src/ackermann_mux"]
 	path = src/ackermann_mux
 	url = https://github.com/f1tenth/ackermann_mux.git
 [submodule "src/vesc"]
 	path = src/vesc
 	url = https://github.com/f1tenth/vesc.git
+	branch = jazzy

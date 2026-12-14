@@ -81,8 +81,10 @@ ENV NVIDIA_DRIVER_CAPABILITIES=compute,utility
 
 ENV DEBIAN_FRONTEND=noninteractive
 
+ENV PATH=/usr/local/cuda/bin:$PATH
+
 # hadolint ignore=DL3008
-RUN apt-get update && apt-get -y --no-install-recommends install nvidia-cuda-toolkit libeigen3-dev git make && \
+RUN apt-get update && apt-get -y --no-install-recommends install libeigen3-dev git make && \
   rm -rf /var/lib/apt/lists/*
 
 RUN apt-get update && apt-get install -y wget gnupg lsb-release software-properties-common \
@@ -98,10 +100,14 @@ RUN apt-get update && apt-get install -y wget gnupg lsb-release software-propert
   && update-alternatives --install /usr/bin/clang-format clang-format /usr/bin/clang-format-${LLVM_VER} 100 \
   && rm -rf /var/lib/apt/lists/*
 
-RUN apt-get update && apt-get -y install ros-$ROS_DISTRO-ackermann-msgs ros-$ROS_DISTRO-asio-cmake-module
+RUN apt-get update && apt-get -y install ros-$ROS_DISTRO-ackermann-msgs ros-$ROS_DISTRO-asio-cmake-module ros-$ROS_DISTRO-serial-driver
 RUN apt-get update && \
   apt-get install -y --no-install-recommends xdg-utils && \
   rm -rf /var/lib/apt/lists/*
+
+# opencv-headless runs better in a docker container
+RUN pip uninstall -y opencv-python opencv-contrib-python
+RUN pip install opencv-python-headless
 
 FROM dev-env AS dev
 
